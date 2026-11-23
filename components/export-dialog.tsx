@@ -109,7 +109,7 @@ export function ExportDialog({
                   <button
                     key={f.id}
                     onClick={() => setFormat(f.id)}
-                    className={`flex items-center gap-3 rounded-lg border p-3 text-left transition-all ${
+                    className={`flex min-h-[64px] items-center gap-3 rounded-lg border p-3 text-left transition-all ${
                       selected
                         ? 'border-primary bg-primary/5 ring-1 ring-primary'
                         : 'border-border hover:border-muted-foreground/40'
@@ -134,8 +134,8 @@ export function ExportDialog({
         </div>
 
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
-          <Button onClick={handleExport} disabled={exporting || !fileName.trim()}>
+          <Button variant="outline" className="h-10 sm:h-9" onClick={() => onOpenChange(false)}>Cancel</Button>
+          <Button className="h-10 sm:h-9" onClick={handleExport} disabled={exporting || !fileName.trim()}>
             {exporting ? (
               <Loader2 className="h-4 w-4 mr-1.5 animate-spin" />
             ) : null}

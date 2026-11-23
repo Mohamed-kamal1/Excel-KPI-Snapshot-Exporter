@@ -67,8 +67,8 @@ export function DataPreviewGrid({ data }: DataPreviewGridProps) {
           );
         })}
       </div>
-      <div className="flex items-center gap-2 p-3 border-b">
-        <div className="relative flex-1 max-w-sm">
+      <div className="flex flex-col gap-2 border-b p-3 sm:flex-row sm:items-center">
+        <div className="relative w-full flex-1 sm:max-w-sm">
           <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
           <Input
             value={search}
@@ -77,7 +77,7 @@ export function DataPreviewGrid({ data }: DataPreviewGridProps) {
               setPage(0);
             }}
             placeholder="Search across all columns..."
-            className="h-8 pl-8 text-xs"
+            className="h-10 pl-8 text-xs sm:h-8"
           />
           {search && (
             <button
@@ -88,10 +88,13 @@ export function DataPreviewGrid({ data }: DataPreviewGridProps) {
             </button>
           )}
         </div>
-        <span className="text-xs text-muted-foreground">
+        <span className="shrink-0 text-xs text-muted-foreground">
           {filteredRows.length.toLocaleString()} {filteredRows.length === 1 ? 'match' : 'matches'}
         </span>
       </div>
+      <p className="border-b px-3 py-1.5 text-[11px] text-muted-foreground sm:hidden">
+        Swipe the table sideways to see more columns
+      </p>
       <ScrollArea className="flex-1">
         <Table>
           <TableHeader>
@@ -137,7 +140,7 @@ export function DataPreviewGrid({ data }: DataPreviewGridProps) {
           </TableBody>
         </Table>
       </ScrollArea>
-      <div className="flex items-center justify-between p-3 border-t">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t p-3">
         <p className="text-xs text-muted-foreground">
           Showing {filteredRows.length > 0 ? start + 1 : 0}–{Math.min(start + pageSize, filteredRows.length)} of{' '}
           {filteredRows.length.toLocaleString()} rows
@@ -146,6 +149,7 @@ export function DataPreviewGrid({ data }: DataPreviewGridProps) {
           <Button
             variant="outline"
             size="sm"
+            className="h-10 w-10 sm:h-8 sm:w-8"
             disabled={currentPage === 0}
             onClick={() => setPage((p) => p - 1)}
           >
@@ -157,6 +161,7 @@ export function DataPreviewGrid({ data }: DataPreviewGridProps) {
           <Button
             variant="outline"
             size="sm"
+            className="h-10 w-10 sm:h-8 sm:w-8"
             disabled={currentPage >= totalPages - 1}
             onClick={() => setPage((p) => p + 1)}
           >

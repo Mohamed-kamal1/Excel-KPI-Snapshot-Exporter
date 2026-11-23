@@ -75,7 +75,7 @@ export function DashboardFilterBar({ data, filters, onFiltersChange }: Dashboard
 
   return (
     <div className="rounded-xl border bg-card/50 backdrop-blur-sm">
-      <div className="flex items-center justify-between p-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 p-3">
         <div className="flex items-center gap-2">
           <Filter className="h-4 w-4 text-muted-foreground" />
           <span className="text-sm font-medium">Dashboard Filters</span>
@@ -87,7 +87,7 @@ export function DashboardFilterBar({ data, filters, onFiltersChange }: Dashboard
         </div>
         <div className="flex items-center gap-2">
           {activeFilterCount > 0 && (
-            <Button variant="ghost" size="sm" onClick={clearAll} className="h-7 text-xs">
+            <Button variant="ghost" size="sm" onClick={clearAll} className="h-9 text-xs sm:h-7">
               <RotateCcw className="h-3 w-3 mr-1" />
               Clear all
             </Button>
@@ -96,10 +96,11 @@ export function DashboardFilterBar({ data, filters, onFiltersChange }: Dashboard
             variant="ghost"
             size="sm"
             onClick={() => setExpanded(!expanded)}
-            className="h-7 text-xs"
+            className="h-9 text-xs sm:h-7"
           >
             <SlidersHorizontal className="h-3.5 w-3.5 mr-1" />
-            {expanded ? 'Hide' : 'Show'} filters
+            <span className="hidden sm:inline">{expanded ? 'Hide filters' : 'Show filters'}</span>
+            <span className="sm:hidden">{expanded ? 'Hide' : 'Filters'}</span>
           </Button>
         </div>
       </div>
@@ -107,7 +108,7 @@ export function DashboardFilterBar({ data, filters, onFiltersChange }: Dashboard
       {expanded && (
         <>
           <Separator />
-          <div className="p-3 space-y-3">
+          <div className="space-y-3 p-3 sm:p-4">
             {/* Column value filters */}
             {stringColumns.length > 0 && (
               <div className="space-y-2">
@@ -173,7 +174,7 @@ function ColumnFilterPopover({
         <Button
           variant={selected.length > 0 ? 'default' : 'outline'}
           size="sm"
-          className="h-8 text-xs gap-1.5"
+          className="h-9 gap-1.5 text-xs sm:h-8"
         >
           {column.name}
           {selected.length > 0 && (
@@ -183,7 +184,7 @@ function ColumnFilterPopover({
           )}
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-56" align="start">
+      <PopoverContent className="w-[min(18rem,calc(100vw-2rem))] sm:w-56" align="start" collisionPadding={12}>
         <div className="space-y-1">
           <p className="text-xs font-semibold mb-2">Filter by {column.name}</p>
           <ScrollArea className="h-48">
@@ -228,13 +229,13 @@ function RangeFilterPopover({
         <Button
           variant={isActive ? 'default' : 'outline'}
           size="sm"
-          className="h-8 text-xs gap-1.5"
+          className="h-9 gap-1.5 text-xs sm:h-8"
         >
           {column.name}
           {isActive && <span className="text-[10px]">filtered</span>}
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-64" align="start">
+      <PopoverContent className="w-[min(20rem,calc(100vw-2rem))] sm:w-64" align="start" collisionPadding={12}>
         <div className="space-y-3">
           <p className="text-xs font-semibold">Filter {column.name}</p>
           <p className="text-[10px] text-muted-foreground">

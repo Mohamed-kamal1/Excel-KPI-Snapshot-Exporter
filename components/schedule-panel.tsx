@@ -225,8 +225,14 @@ export function SchedulePanel({ open, onOpenChange }: SchedulePanelProps) {
   };
 
   const handleTestRun = async (schedule: ReportSchedule) => {
-    await logRun(schedule.id, 'success', `Test run executed for ${schedule.recipient_email}`);
-    toast.success(`Test report sent to ${schedule.recipient_email}`);
+    await logRun(
+      schedule.id,
+      'success',
+      `Simulated run for ${schedule.recipient_email}; no email was delivered`
+    );
+    toast.success('Simulation logged', {
+      description: 'Email delivery is not connected yet, so nothing was sent.',
+    });
   };
 
   const runsForSchedule = (scheduleId: string) =>
@@ -235,17 +241,17 @@ export function SchedulePanel({ open, onOpenChange }: SchedulePanelProps) {
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent side="right" className="w-full sm:max-w-xl flex flex-col p-0">
-        <SheetHeader className="p-6 pb-4 border-b">
-          <SheetTitle className="flex items-center gap-2">
+        <SheetHeader className="border-b p-4 pb-3 sm:p-6 sm:pb-4">
+          <SheetTitle className="flex items-center gap-2 pr-8 text-base sm:text-lg">
             <Calendar className="h-5 w-5" />
             Scheduled Reports
           </SheetTitle>
-          <SheetDescription>
-            Configure recurring email exports and view delivery history.
+          <SheetDescription className="text-xs sm:text-sm">
+            Configure recurring export plans and view local run history. Email delivery is not connected yet.
           </SheetDescription>
         </SheetHeader>
 
-        <div className="flex items-center justify-between px-6 py-3 border-b">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-3 sm:px-6">
           <div className="flex items-center gap-3">
             <p className="text-sm text-muted-foreground">
               {schedules.length} schedule{schedules.length !== 1 ? 's' : ''} configured
@@ -265,20 +271,20 @@ export function SchedulePanel({ open, onOpenChange }: SchedulePanelProps) {
             {schedules.length > 0 && (
               <>
                 {activeCount > 0 ? (
-                  <Button variant="ghost" size="sm" onClick={handlePauseAll} className="h-7 text-xs">
+                  <Button variant="ghost" size="sm" onClick={handlePauseAll} className="h-9 text-xs sm:h-7">
                     <Pause className="h-3.5 w-3.5 mr-1" />
                     Pause all
                   </Button>
                 ) : (
-                  <Button variant="ghost" size="sm" onClick={handleResumeAll} className="h-7 text-xs">
+                  <Button variant="ghost" size="sm" onClick={handleResumeAll} className="h-9 text-xs sm:h-7">
                     <PlayCircle className="h-3.5 w-3.5 mr-1" />
                     Resume all
                   </Button>
                 )}
-                <Separator orientation="vertical" className="h-5" />
+                <Separator orientation="vertical" className="hidden h-5 sm:block" />
               </>
             )}
-            <Button size="sm" onClick={handleNewSchedule}>
+            <Button size="sm" className="h-10 sm:h-8" onClick={handleNewSchedule}>
               <Plus className="h-4 w-4 mr-1.5" />
               New
             </Button>
@@ -286,7 +292,7 @@ export function SchedulePanel({ open, onOpenChange }: SchedulePanelProps) {
         </div>
 
         <ScrollArea className="flex-1">
-          <div className="p-6 space-y-4">
+          <div className="space-y-4 p-4 sm:p-6">
             {loading ? (
               <div className="flex items-center justify-center py-12">
                 <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
@@ -309,21 +315,21 @@ export function SchedulePanel({ open, onOpenChange }: SchedulePanelProps) {
                     key={schedule.id}
                     className="rounded-lg border p-4 space-y-3 transition-all hover:shadow-sm"
                   >
-                    <div className="flex items-start justify-between">
-                      <div className="space-y-1">
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                      <div className="min-w-0 space-y-1">
                         <div className="flex items-center gap-2">
                           <h4 className="text-sm font-semibold">{schedule.name}</h4>
                           <Badge variant={schedule.is_active ? 'default' : 'secondary'}>
                             {schedule.is_active ? 'Active' : 'Paused'}
                           </Badge>
                         </div>
-                        <div className="flex items-center gap-3 text-xs text-muted-foreground">
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
                           <span className="flex items-center gap-1">
                             <Clock className="h-3 w-3" />
                             {FREQUENCY_LABELS[schedule.frequency]} at {schedule.time_of_day}
                           </span>
-                          <span className="flex items-center gap-1">
-                            <Mail className="h-3 w-3" />
+                          <span className="flex min-w-0 items-center gap-1 break-all">
+                            <Mail className="h-3 w-3 shrink-0" />
                             {schedule.recipient_email}
                           </span>
                         </div>
@@ -342,7 +348,7 @@ export function SchedulePanel({ open, onOpenChange }: SchedulePanelProps) {
                         <Button
                           variant="ghost"
                           size="icon"
-                          className="h-8 w-8"
+                          className="h-9 w-9 sm:h-8 sm:w-8"
                           onClick={() => handleEdit(schedule)}
                           title="Edit"
                         >
@@ -351,16 +357,16 @@ export function SchedulePanel({ open, onOpenChange }: SchedulePanelProps) {
                         <Button
                           variant="ghost"
                           size="icon"
-                          className="h-8 w-8"
+                          className="h-9 w-9 sm:h-8 sm:w-8"
                           onClick={() => handleTestRun(schedule)}
-                          title="Run now"
+                          title="Simulate run"
                         >
                           <Play className="h-4 w-4" />
                         </Button>
                         <Button
                           variant="ghost"
                           size="icon"
-                          className="h-8 w-8"
+                          className="h-9 w-9 sm:h-8 sm:w-8"
                           onClick={() => deleteSchedule(schedule.id)}
                         >
                           <Trash2 className="h-4 w-4 text-destructive" />
@@ -370,7 +376,7 @@ export function SchedulePanel({ open, onOpenChange }: SchedulePanelProps) {
 
                     {/* Next run countdown */}
                     {schedule.is_active && nextRun && (
-                      <div className="flex items-center gap-2 rounded-md bg-primary/5 px-3 py-2">
+                      <div className="flex flex-wrap items-center gap-2 rounded-md bg-primary/5 px-3 py-2">
                         <Clock className="h-3.5 w-3.5 text-primary" />
                         <span className="text-xs font-medium text-primary">Next run:</span>
                         <span className="text-xs text-muted-foreground">
@@ -469,7 +475,7 @@ export function SchedulePanel({ open, onOpenChange }: SchedulePanelProps) {
                   <p className="text-xs text-emerald-500">Valid email address</p>
                 )}
               </div>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div className="space-y-2">
                   <Label>Frequency</Label>
                   <Select

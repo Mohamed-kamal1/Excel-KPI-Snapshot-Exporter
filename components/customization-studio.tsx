@@ -14,7 +14,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
-import { Plus, Trash2, GripVertical, Copy } from 'lucide-react';
+import { Plus, Trash2 } from 'lucide-react';
 import {
   KpiCardConfig,
   ChartConfig,
@@ -71,6 +71,9 @@ export function CustomizationStudio({
 
   const numCols = numericColumns(data);
   const cols = allColumns(data);
+  const dateColumns = data.columns
+    .filter((column) => column.type === 'date' || /date|month|week|quarter|period|day|time/i.test(column.name))
+    .map((column) => column.name);
 
   const addKpi = () => {
     const newKpi: KpiCardConfig = {
@@ -161,7 +164,7 @@ export function CustomizationStudio({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-3xl max-h-[85vh] overflow-y-auto">
+      <DialogContent className="max-w-3xl">
         <DialogHeader>
           <DialogTitle>Customization Studio</DialogTitle>
           <DialogDescription>
@@ -170,10 +173,10 @@ export function CustomizationStudio({
         </DialogHeader>
 
         <Tabs value={activeTab} onValueChange={setActiveTab}>
-          <TabsList className="w-full">
-            <TabsTrigger value="general" className="flex-1">General</TabsTrigger>
-            <TabsTrigger value="kpis" className="flex-1">KPI Cards</TabsTrigger>
-            <TabsTrigger value="charts" className="flex-1">Charts</TabsTrigger>
+          <TabsList className="grid h-11 w-full grid-cols-3">
+            <TabsTrigger value="general" className="h-9 px-2 sm:h-8">General</TabsTrigger>
+            <TabsTrigger value="kpis" className="h-9 px-2 sm:h-8">KPI Cards</TabsTrigger>
+            <TabsTrigger value="charts" className="h-9 px-2 sm:h-8">Charts</TabsTrigger>
           </TabsList>
 
           <TabsContent value="general" className="space-y-4 mt-4">
@@ -198,7 +201,7 @@ export function CustomizationStudio({
                   <button
                     key={name}
                     onClick={() => onThemeChange(name)}
-                    className={`flex items-center gap-2 rounded-lg border px-3 py-2 transition-all ${
+                    className={`flex min-h-[44px] items-center gap-2 rounded-lg border px-3 py-2 transition-all ${
                       theme === name
                         ? 'border-primary ring-2 ring-primary/20'
                         : 'border-border hover:border-primary/50'
@@ -224,17 +227,18 @@ export function CustomizationStudio({
             {kpis.map((kpi) => (
               <div key={kpi.id} className="rounded-lg border p-4 space-y-3 bg-muted/30">
                 <div className="flex items-center justify-between">
-                  <GripVertical className="h-4 w-4 text-muted-foreground" />
+                  <span className="text-xs font-semibold text-muted-foreground">KPI card</span>
                   <Button
                     variant="ghost"
                     size="icon"
-                    className="h-7 w-7"
+                    className="h-9 w-9 sm:h-7 sm:w-7"
+                    aria-label="Remove KPI card"
                     onClick={() => removeKpi(kpi.id)}
                   >
                     <Trash2 className="h-4 w-4 text-destructive" />
                   </Button>
                 </div>
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div className="space-y-1.5">
                     <Label className="text-xs">Title</Label>
                     <Input
@@ -300,20 +304,75 @@ export function CustomizationStudio({
                       placeholder="%"
                     />
                   </div>
-                </div>
-                <div className="grid grid-cols-2 gap-3">
                   <div className="space-y-1.5">
-                    <Label className="text-xs">Comparison Column</Label>
+                    <Label className="text-xs">Decimals</Label>
+                    <Input
+                      type="number"
+                      min={0}
+                      max={4}
+                      value={kpi.decimals ?? 0}
+                      onChange={(e) =>
+                        updateKpi(kpi.id, {
+                          decimals: e.target.value === '' ? undefined : Number(e.target.value),
+                        })
+                      }
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label className="text-xs">Value multiplier</Label>
+                    <Input
+                      type="number"
+                      step="any"
+                      value={kpi.valueMultiplier ?? 1}
+                      onChange={(e) =>
+                        updateKpi(kpi.id, {
+                          valueMultiplier: e.target.value === '' ? undefined : Number(e.target.value),
+                        })
+                      }
+                      placeholder="1"
+                    />
+                  </div>
+                </div>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div className="space-y-1.5">
+                    <Label className="text-xs">Comparison</Label>
                     <Select
-                      value={kpi.comparisonColumn || '__none__'}
-                      onValueChange={(v) => updateKpi(kpi.id, { comparisonColumn: v === '__none__' ? undefined : v })}
+                      value={
+                        kpi.dateColumn && kpi.comparisonPeriod
+                          ? 'period'
+                          : kpi.comparisonColumn
+                          ? 'column'
+                          : 'auto'
+                      }
+                      onValueChange={(value) => {
+                        if (value === 'period') {
+                          updateKpi(kpi.id, {
+                            dateColumn: kpi.dateColumn || dateColumns[0] || undefined,
+                            comparisonPeriod: kpi.comparisonPeriod || 'month',
+                            comparisonColumn: undefined,
+                          });
+                        } else if (value === 'column') {
+                          updateKpi(kpi.id, {
+                            dateColumn: undefined,
+                            comparisonPeriod: undefined,
+                            comparisonColumn: kpi.comparisonColumn || numCols[0],
+                          });
+                        } else {
+                          updateKpi(kpi.id, {
+                            dateColumn: undefined,
+                            comparisonPeriod: undefined,
+                            comparisonColumn: undefined,
+                          });
+                        }
+                      }}
                     >
-                      <SelectTrigger><SelectValue placeholder="None" /></SelectTrigger>
+                      <SelectTrigger><SelectValue /></SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="__none__">None</SelectItem>
-                        {numCols.map((c) => (
-                          <SelectItem key={c} value={c}>{c}</SelectItem>
-                        ))}
+                        <SelectItem value="auto">First vs last</SelectItem>
+                        <SelectItem value="column">Comparison column</SelectItem>
+                        <SelectItem value="period" disabled={dateColumns.length === 0}>
+                          Previous period
+                        </SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
@@ -332,6 +391,56 @@ export function CustomizationStudio({
                       </SelectContent>
                     </Select>
                   </div>
+                  {kpi.comparisonColumn && (
+                    <div className="space-y-1.5">
+                      <Label className="text-xs">Comparison Column</Label>
+                      <Select
+                        value={kpi.comparisonColumn}
+                        onValueChange={(v) => updateKpi(kpi.id, { comparisonColumn: v })}
+                      >
+                        <SelectTrigger><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          {numCols.map((c) => (
+                            <SelectItem key={c} value={c}>{c}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  )}
+                  {kpi.dateColumn && kpi.comparisonPeriod && (
+                    <>
+                      <div className="space-y-1.5">
+                        <Label className="text-xs">Date Column</Label>
+                        <Select
+                          value={kpi.dateColumn}
+                          onValueChange={(v) => updateKpi(kpi.id, { dateColumn: v })}
+                        >
+                          <SelectTrigger><SelectValue /></SelectTrigger>
+                          <SelectContent>
+                            {dateColumns.map((c) => (
+                              <SelectItem key={c} value={c}>{c}</SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <div className="space-y-1.5">
+                        <Label className="text-xs">Period</Label>
+                        <Select
+                          value={kpi.comparisonPeriod}
+                          onValueChange={(v) =>
+                            updateKpi(kpi.id, { comparisonPeriod: v as 'month' | 'quarter' | 'year' })
+                          }
+                        >
+                          <SelectTrigger><SelectValue /></SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="month">Month</SelectItem>
+                            <SelectItem value="quarter">Quarter</SelectItem>
+                            <SelectItem value="year">Year</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    </>
+                  )}
                 </div>
                 <div className="space-y-1.5">
                   <Label className="text-xs">Color</Label>
@@ -351,7 +460,7 @@ export function CustomizationStudio({
                 </div>
               </div>
             ))}
-            <Button variant="outline" onClick={addKpi} className="w-full">
+            <Button variant="outline" onClick={addKpi} className="h-10 w-full">
               <Plus className="h-4 w-4 mr-2" />
               Add KPI Card
             </Button>
@@ -361,17 +470,18 @@ export function CustomizationStudio({
             {charts.map((chart) => (
               <div key={chart.id} className="rounded-lg border p-4 space-y-3 bg-muted/30">
                 <div className="flex items-center justify-between">
-                  <GripVertical className="h-4 w-4 text-muted-foreground" />
+                  <span className="text-xs font-semibold text-muted-foreground">Chart</span>
                   <Button
                     variant="ghost"
                     size="icon"
-                    className="h-7 w-7"
+                    className="h-9 w-9 sm:h-7 sm:w-7"
+                    aria-label="Remove chart"
                     onClick={() => removeChart(chart.id)}
                   >
                     <Trash2 className="h-4 w-4 text-destructive" />
                   </Button>
                 </div>
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div className="space-y-1.5">
                     <Label className="text-xs">Chart Title</Label>
                     <Input
@@ -429,7 +539,7 @@ export function CustomizationStudio({
                     <Button
                       variant="ghost"
                       size="sm"
-                      className="h-7"
+                      className="h-9 sm:h-7"
                       onClick={() => addSeries(chart.id)}
                     >
                       <Plus className="h-3.5 w-3.5 mr-1" />
@@ -437,7 +547,7 @@ export function CustomizationStudio({
                     </Button>
                   </div>
                   {chart.series.map((s) => (
-                    <div key={s.id} className="flex items-end gap-2 rounded-md border bg-background p-2">
+                    <div key={s.id} className="grid grid-cols-2 items-end gap-2 rounded-md border bg-background p-2 sm:flex">
                       <div className="flex-1 space-y-1">
                         <Label className="text-[10px] text-muted-foreground">Column</Label>
                         <Select
@@ -474,19 +584,20 @@ export function CustomizationStudio({
                           </SelectContent>
                         </Select>
                       </div>
-                      <div className="space-y-1">
+                      <div className="col-span-2 space-y-1 sm:col-span-1 sm:shrink-0">
                         <Label className="text-[10px] text-muted-foreground">Color</Label>
-                        <div className="flex items-center gap-1">
+                        <div className="flex items-center justify-between gap-1">
                           <input
                             type="color"
                             value={s.color}
                             onChange={(e) => updateSeries(chart.id, s.id, { color: e.target.value })}
-                            className="h-8 w-8 cursor-pointer rounded border"
+                            className="h-9 w-9 cursor-pointer rounded border sm:h-8 sm:w-8"
                           />
                           <Button
                             variant="ghost"
                             size="icon"
-                            className="h-7 w-7"
+                            className="h-9 w-9 sm:h-7 sm:w-7"
+                            aria-label="Remove series"
                             onClick={() => removeSeries(chart.id, s.id)}
                             disabled={chart.series.length <= 1}
                           >
@@ -499,7 +610,7 @@ export function CustomizationStudio({
                 </div>
               </div>
             ))}
-            <Button variant="outline" onClick={addChart} className="w-full">
+            <Button variant="outline" onClick={addChart} className="h-10 w-full">
               <Plus className="h-4 w-4 mr-2" />
               Add Chart
             </Button>
@@ -507,7 +618,7 @@ export function CustomizationStudio({
         </Tabs>
 
         <DialogFooter>
-          <Button onClick={() => onOpenChange(false)}>Done</Button>
+          <Button className="h-10 w-full sm:h-9 sm:w-auto" onClick={() => onOpenChange(false)}>Done</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

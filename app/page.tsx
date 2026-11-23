@@ -31,7 +31,7 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
 } from '@/components/ui/dropdown-menu';
-import { FileUploadZone } from '@/components/file-upload-zone';
+import { FileUploadZone, ImportMode } from '@/components/file-upload-zone';
 import { DataPreviewGrid } from '@/components/data-preview-grid';
 import { KpiCard } from '@/components/kpi-card';
 import { ChartRenderer } from '@/components/chart-renderer';
@@ -49,6 +49,8 @@ import {
   ThemeName,
 } from '@/lib/types';
 import { generateMockData, generateDefaultDashboard } from '@/lib/mock-data';
+import { generateDashboardConfig } from '@/lib/dashboard-generator';
+import { buildRefreshPlan, applyRefreshMappings } from '@/lib/refresh-config';
 import { exportToPdf, exportToCsv, exportDashboardAsPng } from '@/lib/pdf-export';
 import { ExportDialog } from '@/components/export-dialog';
 import { applyFilters } from '@/lib/data-utils';
@@ -63,6 +65,7 @@ export default function Home() {
   const [templateOpen, setTemplateOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
   const [activeView, setActiveView] = useState<'dashboard' | 'data'>('dashboard');
+  const [usingSampleData, setUsingSampleData] = useState(true);
   const [filters, setFilters] = useState<ColumnFilterState>({ columnFilters: {}, rangeFilters: {} });
   const [draggedKpiId, setDraggedKpiId] = useState<string | null>(null);
   const [draggedChartId, setDraggedChartId] = useState<string | null>(null);
@@ -73,33 +76,26 @@ export default function Home() {
     [data, filters]
   );
 
-  const handleDataImported = useCallback((imported: ImportedData) => {
-    setData(imported);
-    setFilters({ columnFilters: {}, rangeFilters: {} });
-    const numCols = imported.columns.filter((c) => c.type === 'number').map((c) => c.name);
-    const allCols = imported.columns.map((c) => c.name);
-
-    if (numCols.length === 0) return;
-
-    setDashboard((prev) => ({
-      ...prev,
-      title: imported.fileName.replace(/\.[^.]+$/, ''),
-      subtitle: `${imported.rowCount} rows imported`,
-      kpis: prev.kpis.slice(0, 4).map((kpi, i) => ({
-        ...kpi,
-        column: numCols[i % numCols.length] || numCols[0],
-      })),
-      charts: prev.charts.map((chart, ci) => ({
-        ...chart,
-        xColumn: allCols[ci % allCols.length] || allCols[0],
-        series: chart.series.map((s, si) => ({
-          ...s,
-          column: numCols[(ci + si) % numCols.length] || numCols[0],
-          label: numCols[(ci + si) % numCols.length] || s.label,
-        })),
-      })),
-    }));
-  }, []);
+  const handleDataImported = useCallback(
+    (imported: ImportedData, mode: ImportMode = 'replace', mappings?: Record<string, string>) => {
+      setData(imported);
+      setFilters({ columnFilters: {}, rangeFilters: {} });
+      setUsingSampleData(false);
+      setDashboard((prev) => {
+        if (mode === 'refresh') {
+          const plan = buildRefreshPlan(prev, imported);
+          const refreshed = applyRefreshMappings(prev, plan.references, mappings || plan.autoMapped);
+          return {
+            ...refreshed,
+            subtitle: `${imported.rowCount.toLocaleString()} rows · ${imported.columns.length} columns`,
+          };
+        }
+        return generateDashboardConfig(imported, { theme: prev.theme });
+      });
+      toast.success(`Imported ${imported.rowCount.toLocaleString()} rows from ${imported.fileName}`);
+    },
+    []
+  );
 
   const handleExportPdf = async (fileName: string) => {
     await exportToPdf(
@@ -145,6 +141,7 @@ export default function Home() {
     setData(generateMockData());
     setDashboard(generateDefaultDashboard());
     setFilters({ columnFilters: {}, rangeFilters: {} });
+    setUsingSampleData(true);
   };
 
   // KPI reordering via drag-and-drop
@@ -244,70 +241,73 @@ export default function Home() {
   };
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-dvh bg-background">
       {/* Header */}
-      <header className="sticky top-0 z-40 border-b bg-background/80 backdrop-blur-md">
-        <div className="flex h-16 items-center justify-between px-4 sm:px-6">
-          <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-              <BarChart3 className="h-5 w-5" />
+      <header className="sticky top-0 z-40 border-b bg-background/90 backdrop-blur-md">
+        <div className="flex h-14 items-center justify-between gap-2 px-3 sm:h-16 sm:px-6">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground sm:h-9 sm:w-9">
+              <BarChart3 className="h-4 w-4 sm:h-5 sm:w-5" />
             </div>
-            <div className="hidden sm:block">
+            <div className="min-w-0 sm:hidden">
+              <p className="truncate text-sm font-bold tracking-tight">Snapshot</p>
+            </div>
+            <div className="hidden min-w-0 sm:block">
               <h1 className="text-sm font-bold tracking-tight">Snapshot Studio</h1>
               <p className="text-xs text-muted-foreground">Visual Excel Chart & KPI Exporter</p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
-            <Button variant="ghost" size="sm" onClick={() => setTemplateOpen(true)} className="hidden sm:flex">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+            <Button variant="ghost" size="sm" onClick={() => setTemplateOpen(true)} className="hidden md:flex">
               <Bookmark className="h-4 w-4 mr-1.5" />
               Templates
             </Button>
-            <Button variant="ghost" size="sm" onClick={() => setScheduleOpen(true)} className="hidden sm:flex">
+            <Button variant="ghost" size="sm" onClick={() => setScheduleOpen(true)} className="hidden md:flex">
               <Calendar className="h-4 w-4 mr-1.5" />
               Schedules
             </Button>
-            <Button variant="outline" size="sm" onClick={() => setStudioOpen(true)}>
-              <Settings2 className="h-4 w-4 mr-1.5" />
-              <span className="hidden sm:inline">Customize</span>
+            <Button
+              variant="outline"
+              size="sm"
+              aria-label="Customize dashboard"
+              onClick={() => setStudioOpen(true)}
+              className="h-9 w-9 p-0 sm:h-8 sm:w-auto sm:px-3"
+            >
+              <Settings2 className="h-4 w-4 sm:mr-1.5" />
+              <span className="hidden md:inline">Customize</span>
             </Button>
-            <Button size="sm" onClick={() => setExportOpen(true)}>
-              <Download className="h-4 w-4 mr-1.5" />
-              <span className="hidden sm:inline">Export</span>
+            <Button size="sm" aria-label="Export dashboard" onClick={() => setExportOpen(true)} className="h-9 w-9 p-0 sm:h-8 sm:w-auto sm:px-3">
+              <Download className="h-4 w-4 sm:mr-1.5" />
+              <span className="hidden md:inline">Export</span>
             </Button>
-            <Button variant="ghost" size="icon" onClick={toggleTheme}>
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label={theme === 'light' ? 'Switch to dark theme' : 'Switch to light theme'}
+              onClick={toggleTheme}
+              className="h-9 w-9"
+            >
               {theme === 'light' ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
             </Button>
           </div>
         </div>
       </header>
 
-      {/* Mobile action bar */}
-      <div className="flex items-center gap-2 border-b px-4 py-2 sm:hidden">
-        <Button variant="ghost" size="sm" onClick={() => setTemplateOpen(true)} className="flex-1">
-          <Bookmark className="h-4 w-4 mr-1.5" />
-          Templates
-        </Button>
-        <Button variant="ghost" size="sm" onClick={() => setScheduleOpen(true)} className="flex-1">
-          <Calendar className="h-4 w-4 mr-1.5" />
-          Schedules
-        </Button>
-      </div>
-
       {/* Main content */}
-      <main className="mx-auto max-w-7xl px-4 sm:px-6 py-6 space-y-6">
+      <main className="mx-auto w-full max-w-7xl space-y-4 px-3 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-4 sm:space-y-6 sm:px-6 sm:py-6">
         {/* Dashboard title bar */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-          <div>
-            <h2 className="text-2xl font-bold tracking-tight">{dashboard.title}</h2>
-            <p className="text-sm text-muted-foreground">{dashboard.subtitle}</p>
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+          <div className="min-w-0">
+            <h2 className="truncate text-xl font-bold tracking-tight sm:text-2xl">{dashboard.title}</h2>
+            <p className="line-clamp-2 text-xs text-muted-foreground sm:text-sm">{dashboard.subtitle}</p>
           </div>
-          <div className="flex items-center gap-2">
-            <Badge variant="secondary" className="gap-1.5">
-              <FileSpreadsheet className="h-3 w-3" />
-              {data.fileName}
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge variant="secondary" className="max-w-full gap-1.5 sm:max-w-xs">
+              <FileSpreadsheet className="h-3 w-3 shrink-0" />
+              <span className="truncate">{data.fileName}</span>
             </Badge>
-            <Badge variant="outline" className="gap-1.5">
+            <Badge variant="outline" className="shrink-0 gap-1.5">
               {filteredData.rowCount.toLocaleString()} rows
               {filteredData.rowCount !== data.rowCount && (
                 <span className="text-muted-foreground">/ {data.rowCount.toLocaleString()}</span>
@@ -315,10 +315,15 @@ export default function Home() {
             </Badge>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="sm">
-                  <Sparkles className="h-3.5 w-3.5 mr-1" />
-                  Actions
-                  <ChevronDown className="h-3.5 w-3.5 ml-1" />
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  aria-label="Dashboard actions"
+                  className="h-9 w-9 p-0 sm:h-8 sm:w-auto sm:px-3"
+                >
+                  <Sparkles className="h-4 w-4 sm:mr-1 sm:h-3.5 sm:w-3.5" />
+                  <span className="hidden sm:inline">Actions</span>
+                  <ChevronDown className="hidden h-3.5 w-3.5 sm:ml-1 sm:block" />
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
@@ -356,13 +361,19 @@ export default function Home() {
         </div>
 
         {/* File upload zone */}
-        <FileUploadZone onDataImported={handleDataImported} currentFileName={data.fileName} />
+        <FileUploadZone
+          onDataImported={handleDataImported}
+          currentFileName={data.fileName}
+          currentData={data}
+          currentConfig={dashboard}
+          isSampleData={usingSampleData}
+        />
 
         {/* View tabs */}
         <Tabs value={activeView} onValueChange={(v) => setActiveView(v as 'dashboard' | 'data')}>
-          <TabsList>
-            <TabsTrigger value="dashboard">Dashboard</TabsTrigger>
-            <TabsTrigger value="data">Raw Data</TabsTrigger>
+          <TabsList className="grid h-11 w-full grid-cols-2 sm:inline-flex sm:h-10 sm:w-auto">
+            <TabsTrigger value="dashboard" className="h-9 sm:h-8">Dashboard</TabsTrigger>
+            <TabsTrigger value="data" className="h-9 sm:h-8">Raw Data</TabsTrigger>
           </TabsList>
 
           <TabsContent value="dashboard" className="mt-4 space-y-4">
@@ -373,9 +384,9 @@ export default function Home() {
               onFiltersChange={setFilters}
             />
 
-            <div id="dashboard-export-area" ref={exportRef} className="space-y-6 rounded-xl bg-background p-4 sm:p-6">
+            <div id="dashboard-export-area" ref={exportRef} className="space-y-4 rounded-xl bg-background p-3 sm:space-y-6 sm:p-6">
               {/* KPI Cards */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4">
                 {dashboard.kpis.map((kpi, i) => (
                   <KpiCard
                     key={kpi.id}
@@ -394,7 +405,7 @@ export default function Home() {
               </div>
 
               {/* Charts */}
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 gap-3 sm:gap-4 lg:grid-cols-2">
                 {dashboard.charts.map((chart) => (
                   <ChartRenderer
                     key={chart.id}
@@ -413,7 +424,7 @@ export default function Home() {
               </div>
 
               {/* Footer in export area */}
-              <div className="flex items-center justify-between border-t pt-4 text-xs text-muted-foreground">
+              <div className="flex flex-col gap-1 border-t pt-4 text-center text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:text-left">
                 <span>Generated by Snapshot Studio</span>
                 <span>{new Date().toLocaleDateString('en-US', { dateStyle: 'full' })}</span>
               </div>
@@ -421,11 +432,11 @@ export default function Home() {
           </TabsContent>
 
           <TabsContent value="data" className="mt-4">
-            <Card className="h-[600px] flex flex-col overflow-hidden">
-              <div className="flex items-center justify-between border-b p-4">
-                <div>
+            <Card className="flex h-[65vh] min-h-[420px] flex-col overflow-hidden sm:h-[600px]">
+              <div className="flex items-center justify-between border-b p-3 sm:p-4">
+                <div className="min-w-0">
                   <h3 className="text-sm font-semibold">Raw Data Preview</h3>
-                  <p className="text-xs text-muted-foreground">
+                  <p className="truncate text-xs text-muted-foreground">
                     {data.fileName} — {data.rowCount.toLocaleString()} rows, {data.columns.length} columns
                   </p>
                 </div>

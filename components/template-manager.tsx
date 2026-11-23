@@ -80,25 +80,25 @@ export function TemplateManager({
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent side="right" className="w-full sm:max-w-md flex flex-col p-0">
-        <SheetHeader className="p-6 pb-4 border-b">
-          <SheetTitle className="flex items-center gap-2">
+        <SheetHeader className="border-b p-4 pb-3 sm:p-6 sm:pb-4">
+          <SheetTitle className="flex items-center gap-2 pr-8 text-base sm:text-lg">
             <Bookmark className="h-5 w-5" />
             Dashboard Templates
           </SheetTitle>
-          <SheetDescription>
+          <SheetDescription className="text-xs sm:text-sm">
             Save, load, and manage your chart configurations.
           </SheetDescription>
         </SheetHeader>
 
         <div className="px-6 py-3 border-b">
-          <Button className="w-full" onClick={() => setShowSaveForm(true)}>
+          <Button className="h-10 w-full" onClick={() => setShowSaveForm(true)}>
             <Save className="h-4 w-4 mr-2" />
             Save Current Dashboard
           </Button>
         </div>
 
         <ScrollArea className="flex-1">
-          <div className="p-6 space-y-3">
+          <div className="space-y-3 p-4 sm:p-6">
             {loading ? (
               <div className="flex items-center justify-center py-12">
                 <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
@@ -133,7 +133,7 @@ export function TemplateManager({
                       <Button
                         variant="ghost"
                         size="icon"
-                        className="h-7 w-7"
+                        className="h-9 w-9 sm:h-7 sm:w-7"
                         onClick={() => handleToggleFavorite(template)}
                       >
                         {template.is_favorite ? (
@@ -145,7 +145,7 @@ export function TemplateManager({
                       <Button
                         variant="ghost"
                         size="icon"
-                        className="h-7 w-7"
+                        className="h-9 w-9 sm:h-7 sm:w-7"
                         onClick={() => deleteTemplate(template.id)}
                       >
                         <Trash2 className="h-4 w-4 text-destructive" />
@@ -175,7 +175,7 @@ export function TemplateManager({
                   <Button
                     variant="outline"
                     size="sm"
-                    className="w-full mt-2"
+                    className="mt-2 h-10 w-full sm:h-8"
                     onClick={() => handleLoad(template)}
                   >
                     <FolderOpen className="h-3.5 w-3.5 mr-1.5" />

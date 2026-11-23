@@ -68,8 +68,9 @@ export function generateDefaultDashboard(): DashboardConfig {
       prefix: '$',
       color: '#0ea5e9',
       icon: 'DollarSign',
-      comparisonColumn: 'PreviousRevenue',
       sparklineColumn: 'Revenue',
+      dateColumn: 'Month',
+      comparisonPeriod: 'month',
     },
     {
       id: 'kpi-growth',
@@ -77,9 +78,12 @@ export function generateDefaultDashboard(): DashboardConfig {
       column: 'GrowthRate',
       aggregation: 'avg',
       suffix: '%',
+      decimals: 1,
       color: '#10b981',
       icon: 'TrendingUp',
       sparklineColumn: 'GrowthRate',
+      dateColumn: 'Month',
+      comparisonPeriod: 'month',
     },
     {
       id: 'kpi-users',
@@ -88,8 +92,9 @@ export function generateDefaultDashboard(): DashboardConfig {
       aggregation: 'sum',
       color: '#f59e0b',
       icon: 'Users',
-      comparisonColumn: 'NewUsers',
       sparklineColumn: 'ActiveUsers',
+      dateColumn: 'Month',
+      comparisonPeriod: 'month',
     },
     {
       id: 'kpi-churn',
@@ -97,9 +102,13 @@ export function generateDefaultDashboard(): DashboardConfig {
       column: 'ChurnRate',
       aggregation: 'avg',
       suffix: '%',
+      decimals: 1,
+      valueMultiplier: 100,
       color: '#ef4444',
       icon: 'TrendingDown',
       sparklineColumn: 'ChurnRate',
+      dateColumn: 'Month',
+      comparisonPeriod: 'month',
     },
   ];
 

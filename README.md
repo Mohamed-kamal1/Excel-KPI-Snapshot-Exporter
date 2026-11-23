@@ -5,13 +5,16 @@ A visual dashboard builder for Excel and CSV data. Upload a spreadsheet, get an 
 ## Features
 
 ### Data Import
-- Drag-and-drop or browse to upload `.xlsx`, `.xls`, or `.csv` files
+- Drag-and-drop or browse to upload `.xlsx`, `.xls`, `.csv`, or `.tsv` files
+- Excel worksheet picker with a row preview; the last used sheet name is remembered
 - Automatic column type detection (number, string, date, boolean)
+- KPI titles, units, and icons are generated from the imported columns
 - Raw data preview tab with search and pagination
 - Sample dataset included so you can explore without uploading anything
 
 ### Dashboard
 - **KPI Cards** with sparklines, trend indicators, and comparison columns
+- Compare the latest month, quarter, or year with the previous period using a date column
 - **Charts** supporting four types: line, bar, pie, and area
 - **Drag-and-drop reordering** for both KPI cards and charts
 - **Duplicate and remove** buttons on every card (visible on hover)
@@ -43,13 +46,14 @@ A visual dashboard builder for Excel and CSV data. Upload a spreadsheet, get an 
 - Templates are persisted in Supabase
 
 ### Scheduled Reports
-- Create recurring email export schedules (daily, weekly, or monthly)
+- Create recurring email export plans (daily, weekly, or monthly)
 - Edit existing schedules without deleting and recreating them
 - Pause/resume individual schedules or pause/resume all at once
 - Next run date with live countdown for active schedules
 - Inline email validation with green check / red error feedback
-- Run history log showing recent delivery attempts
+- Run history log showing recent simulated runs
 - Schedules and run history are persisted in Supabase
+- Email delivery is not connected yet; “Simulate run” records a local test entry and sends nothing
 
 ### Other
 - Light and dark mode toggle
@@ -128,7 +132,8 @@ npm run build
 │   ├── dashboard-filter-bar.tsx # Collapsible filter bar
 │   ├── data-preview-grid.tsx    # Raw data table with search + pagination
 │   ├── export-dialog.tsx        # Export format selection + filename
-│   ├── file-upload-zone.tsx     # Drag-and-drop file upload
+│   ├── file-upload-zone.tsx     # Drag-and-drop upload, sheet picker, refresh flow
+│   ├── refresh-mapping-dialog.tsx # Manual column mapping for refreshed files
 │   ├── kpi-card.tsx             # KPI card with sparkline + trend
 │   ├── schedule-panel.tsx       # Scheduled reports management
 │   ├── template-manager.tsx     # Saved template management
@@ -138,8 +143,10 @@ npm run build
 │   ├── use-schedules.ts      # Supabase CRUD for schedules + runs
 │   └── use-templates.ts      # Supabase CRUD for templates
 ├── lib/
-│   ├── data-utils.ts         # Aggregation, filtering, chart data building
-│   ├── file-parser.ts        # Excel/CSV parsing + column type inference
+│   ├── data-utils.ts         # Aggregation, filtering, chart and trend building
+│   ├── dashboard-generator.ts # Column-aware KPI/chart generation
+│   ├── file-parser.ts        # Excel worksheet previews, CSV parsing, type inference
+│   ├── refresh-config.ts     # Column matching for layout-preserving refresh
 │   ├── mock-data.ts          # Sample dataset + default dashboard config
 │   ├── pdf-export.ts         # PDF/CSV/PNG export logic
 │   ├── supabase.ts           # Supabase client

@@ -29,6 +29,7 @@ import {
   formatCompact,
   buildSparklineData,
   computeTrend,
+  computePeriodTrend,
 } from '@/lib/data-utils';
 
 const iconMap: Record<string, LucideIcon> = {
@@ -72,17 +73,40 @@ export function KpiCard({
 }: KpiCardProps) {
   const values = getNumericValues(data, config.column);
   const value = aggregate(values, config.aggregation);
-  const display = formatCompact(value, { prefix: config.prefix, suffix: config.suffix });
+  const multiplier = config.valueMultiplier ?? 1;
+  const display = formatCompact(value * multiplier, {
+    prefix: config.prefix,
+    suffix: config.suffix,
+    decimals: config.decimals,
+  });
 
   const Icon = iconMap[config.icon || 'Activity'] || Activity;
 
-  const trend = computeTrend(data, config.column, config.aggregation, config.comparisonColumn);
-  const sparklineData = buildSparklineData(data, config.sparklineColumn || config.column, 'Month');
+  const trend =
+    config.dateColumn && config.comparisonPeriod
+      ? computePeriodTrend(
+          data,
+          config.column,
+          config.dateColumn,
+          config.aggregation,
+          config.comparisonPeriod
+        )
+      : computeTrend(data, config.column, config.aggregation, config.comparisonColumn);
+
+  const sparklineGroup =
+    config.dateColumn ||
+    (data.columns.some((column) => column.name === 'Month') ? 'Month' : undefined);
+  const sparklineData = buildSparklineData(
+    data,
+    config.sparklineColumn || config.column,
+    sparklineGroup,
+    config.comparisonPeriod
+  );
 
   const comparisonDisplay = config.comparisonColumn
     ? formatCompact(
-        aggregate(getNumericValues(data, config.comparisonColumn), config.aggregation),
-        { prefix: config.prefix, suffix: config.suffix }
+        aggregate(getNumericValues(data, config.comparisonColumn), config.aggregation) * multiplier,
+        { prefix: config.prefix, suffix: config.suffix, decimals: config.decimals }
       )
     : null;
 
@@ -105,7 +129,7 @@ export function KpiCard({
 
   return (
     <Card
-      className={`relative overflow-hidden p-5 transition-all duration-300 hover:shadow-lg hover:-translate-y-0.5 group animate-fade-in ${
+      className={`group relative animate-fade-in overflow-hidden p-4 transition-all duration-300 hover:shadow-lg sm:hover:-translate-y-0.5 sm:p-5 ${
         isDragging ? 'opacity-50 ring-2 ring-primary' : ''
       }`}
       style={{ animationDelay: `${index * 80}ms` }}
@@ -121,9 +145,9 @@ export function KpiCard({
       />
 
       {/* Action buttons - visible on hover */}
-      <div className="absolute top-2 right-2 flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity z-10">
+      <div className="absolute right-2 top-2 z-10 flex items-center gap-0.5">
         {onDragStart && (
-          <div className="cursor-grab active:cursor-grabbing text-muted-foreground hover:text-foreground p-1">
+          <div className="hidden h-6 w-6 cursor-grab items-center justify-center text-muted-foreground hover:text-foreground active:cursor-grabbing sm:flex">
             <GripVertical className="h-3.5 w-3.5" />
           </div>
         )}
@@ -131,7 +155,7 @@ export function KpiCard({
           <Button
             variant="ghost"
             size="icon"
-            className="h-6 w-6"
+            className="h-9 w-9 sm:h-7 sm:w-7"
             onClick={(e) => {
               e.stopPropagation();
               onDuplicate();
@@ -145,7 +169,7 @@ export function KpiCard({
           <Button
             variant="ghost"
             size="icon"
-            className="h-6 w-6 hover:text-destructive"
+            className="h-9 w-9 hover:text-destructive sm:h-7 sm:w-7"
             onClick={(e) => {
               e.stopPropagation();
               onRemove();
@@ -158,17 +182,17 @@ export function KpiCard({
       </div>
 
       <div className="flex items-start justify-between">
-        <div className="flex flex-col gap-1">
-          <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
+        <div className="flex min-w-0 flex-col gap-1">
+          <p className="line-clamp-2 text-[11px] font-medium uppercase tracking-wider text-muted-foreground sm:text-xs">
             {config.title}
           </p>
-          <p className="text-2xl font-bold tabular-nums tracking-tight">{display}</p>
+          <p className="truncate text-xl font-bold tabular-nums tracking-tight sm:text-2xl">{display}</p>
         </div>
         <div
-          className="flex h-10 w-10 items-center justify-center rounded-lg transition-transform group-hover:scale-110"
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition-transform group-hover:scale-110 sm:h-10 sm:w-10"
           style={{ backgroundColor: `${config.color}15`, color: config.color }}
         >
-          <Icon className="h-5 w-5" />
+          <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
         </div>
       </div>
 
@@ -180,29 +204,29 @@ export function KpiCard({
       )}
 
       {/* Trend indicator and comparison */}
-      <div className="mt-3 flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
+      <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-2">
+        <div className="flex min-w-0 items-center gap-2">
           <span
-            className={`inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-xs font-medium ${trendColor} ${trendBg}`}
+            className={`inline-flex shrink-0 items-center gap-0.5 rounded-full px-2 py-0.5 text-xs font-medium ${trendColor} ${trendBg}`}
           >
             <TrendIcon className="h-3 w-3" />
             {Math.abs(trend.percentage).toFixed(1)}%
           </span>
-          <span className="text-xs text-muted-foreground">
-            {config.comparisonColumn ? 'vs prev' : 'period'}
+          <span className="truncate text-xs text-muted-foreground">
+            {trend.label || (config.comparisonColumn ? 'vs prev' : 'period')}
           </span>
         </div>
-        <div className="flex items-center gap-1.5">
-          <span className="text-xs font-medium px-2 py-0.5 rounded-full" style={{ backgroundColor: `${config.color}10`, color: config.color }}>
+        <div className="flex min-w-0 items-center gap-1.5">
+          <span className="shrink-0 rounded-full px-2 py-0.5 text-xs font-medium capitalize" style={{ backgroundColor: `${config.color}10`, color: config.color }}>
             {config.aggregation}
           </span>
-          <span className="text-xs text-muted-foreground">{config.column}</span>
+          <span className="truncate text-xs text-muted-foreground">{config.column}</span>
         </div>
       </div>
 
       {/* Comparison value */}
       {comparisonDisplay && (
-        <div className="mt-2 flex items-center gap-1.5 border-t pt-2">
+        <div className="mt-2 flex flex-wrap items-center gap-1.5 border-t pt-2">
           <span className="text-xs text-muted-foreground">vs {config.comparisonColumn}:</span>
           <span className="text-xs font-semibold tabular-nums">{comparisonDisplay}</span>
         </div>
@@ -239,7 +263,7 @@ function Sparkline({ data, color }: { data: number[]; color: string }) {
   return (
     <svg
       viewBox={`0 0 ${width} ${height}`}
-      className="w-full h-7"
+      className="h-6 w-full sm:h-7"
       preserveAspectRatio="none"
     >
       <defs>

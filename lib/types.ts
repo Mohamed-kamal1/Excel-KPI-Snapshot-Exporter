@@ -19,10 +19,14 @@ export interface KpiCardConfig {
   aggregation: KpiAggregation;
   prefix?: string;
   suffix?: string;
+  decimals?: number;
+  valueMultiplier?: number;
   color: string;
   icon?: string;
   comparisonColumn?: string;
   sparklineColumn?: string;
+  dateColumn?: string;
+  comparisonPeriod?: 'month' | 'quarter' | 'year';
 }
 
 export interface ChartSeriesConfig {

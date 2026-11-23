@@ -9,7 +9,7 @@ const inter = Inter({ subsets: ['latin'] });
 export const metadata: Metadata = {
   title: 'Snapshot Studio — Visual Excel Chart & KPI Exporter',
   description:
-    'Import Excel and CSV data, build custom KPI dashboards, export executive-ready PDF reports, and schedule recurring email exports.',
+    'Import Excel and CSV data, build custom KPI dashboards, export executive-ready PDF reports, and plan recurring exports.',
 };
 
 export default function RootLayout({
@@ -26,7 +26,7 @@ export default function RootLayout({
           }}
         />
       </head>
-      <body className={inter.className}>
+      <body className={`${inter.className} min-h-dvh`}>
         <ThemeProvider>
           {children}
           <Toaster position="bottom-right" richColors />
